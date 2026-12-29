@@ -1,0 +1,105 @@
+  const tg = window.Telegram?.WebApp;
+  tg?.ready();
+  tg?.expand();
+
+  // Переводы можно дополнять. Для редких языков лучше проверять перевод
+  // у носителя языка.
+  const phrases = [
+    "Я люблю тебя", "I love you", "Je t’aime", "Te amo",
+    "Ti amo", "Ich liebe dich", "Eu te amo", "Я тебя кохаю",
+    "Seni seviyorum", "愛してる", "사랑해", "我爱你",
+    "أنا أحبك", "मैं तुमसे प्यार करता हूँ", "আমি তোমাকে ভালোবাসি",
+    "Mahal kita", "Nakupenda", "אני אוהב אותך", "მიყვარხარ",
+    "მიყვარხარ", "Volim te", "Miluji tě", "Kocham cię",
+    "Ik hou van jou", "Jeg elsker deg", "Jag älskar dig",
+    "Rakastan sinua", "Te iubesc", "Szeretlek", "Aš tave myliu",
+    "Es tevi mīlu", "Mina armastan sind", "T'estimo", "Aroha ahau ki a koe"
+  ];
+
+  const canvas = document.getElementById("heart");
+  const ctx = canvas.getContext("2d");
+  let width, height, startTime;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function heartPath(cx, cy, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + h * 0.38);
+    ctx.bezierCurveTo(cx - w * 0.12, cy + h * 0.25,
+      cx - w * 0.50, cy + h * 0.02, cx - w * 0.50, cy - h * 0.20);
+    ctx.bezierCurveTo(cx - w * 0.50, cy - h * 0.52,
+      cx - w * 0.13, cy - h * 0.58, cx, cy - h * 0.31);
+    ctx.bezierCurveTo(cx + w * 0.13, cy - h * 0.58,
+      cx + w * 0.50, cy - h * 0.52, cx + w * 0.50, cy - h * 0.20);
+    ctx.bezierCurveTo(cx + w * 0.50, cy + h * 0.02,
+      cx + w * 0.12, cy + h * 0.25, cx, cy + h * 0.38);
+    ctx.closePath();
+  }
+
+  function draw(now) {
+    if (!startTime) startTime = now;
+    const elapsed = (now - startTime) / 1000;
+    ctx.clearRect(0, 0, width, height);
+
+    const w = Math.min(width * 0.82, 480);
+    const h = w * 0.82;
+    const cx = width / 2;
+    const cy = height * 0.46;
+    const reveal = Math.min(1, elapsed / 5.5);
+    const rows = 25;
+
+    heartPath(cx, cy, w, h);
+    ctx.save();
+    ctx.clip();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#ff173f";
+    ctx.shadowBlur = 17;
+
+    for (let row = 0; row < rows; row++) {
+      const rowProgress = row / rows;
+      const rowDelay = rowProgress * 0.72;
+      const alpha = Math.max(0, Math.min(1, (reveal - rowDelay) * 3));
+      if (alpha <= 0) continue;
+
+      const y = cy - h * 0.50 + row * (h * 0.90 / rows);
+      const phraseIndex = Math.floor(elapsed / 2.5 + row * 0.7) % phrases.length;
+      const phrase = phrases[phraseIndex];
+      const fontSize = Math.max(11, Math.min(17, w / 25));
+
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = row % 3 === 0 ? "#ffb2bf" : "#ff3155";
+    
+          ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+
+      const text = `${phrase}   ·   ${phrase}   ·   ${phrase}`;
+      ctx.fillText(text, cx, y);
+    }
+    ctx.restore();
+
+    // Неоновый контур проявляется вслед за текстом.
+    heartPath(cx, cy, w, h);
+    ctx.globalAlpha = reveal;
+    ctx.strokeStyle = "#ff183f";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#ff0033";
+    ctx.shadowBlur = 24;
+    ctx.stroke();
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(draw);
+</script>
+</body>
+</html>
